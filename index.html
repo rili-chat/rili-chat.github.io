@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Rili mirrors</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ground: #f1f5f7;
+        --frame: #e6eef3;
+        --surface: #fff;
+        --ink: #17252e;
+        --muted: #526371;
+        --rule: #e6ebee;
+        --frame-edge: #d8e2e8;
+        --link-hover: #f3f8fa;
+        --accent: #1b6c80;
+        --accent-ink: #175565;
+        --accent-tint: #e4f3f5;
+        --success: #166344;
+        --success-tint: #e5f5eb;
+        --failure: #9f272d;
+        --failure-tint: #fce8e8;
+        --neutral-tint: #eef2f4;
+        --button-hover: #2b4350;
+        --gap: 1.5rem;
+        font-family: system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--ground);
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+
+      main {
+        max-width: 74rem;
+        margin-inline: auto;
+        padding: clamp(1.5rem, 10vh, 6rem) clamp(1rem, 4vw, 2rem) 2rem;
+      }
+
+      .frame {
+        display: grid;
+        grid-template-columns: minmax(14rem, 1fr) minmax(0, 2.4fr);
+        align-items: stretch;
+        gap: var(--gap);
+        padding: 0.5rem;
+        border: 1px solid var(--frame-edge);
+        border-radius: 1.5rem;
+        background: var(--frame);
+      }
+
+      .intro {
+        display: grid;
+        align-content: start;
+        justify-items: start;
+        gap: 0.625rem;
+        padding: clamp(1.25rem, 3vw, 2.5rem) 0.5rem 1.25rem clamp(1.25rem, 3vw, 2.5rem);
+      }
+
+      .mascot {
+        width: 6rem;
+        height: auto;
+        margin-bottom: 0.75rem;
+        image-rendering: pixelated;
+      }
+
+      h1, h2, p, ul { margin: 0; }
+
+      h1 {
+        font-size: 2rem;
+        font-weight: 650;
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+      }
+
+      .intro p {
+        max-width: 24ch;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.55;
+      }
+
+      .language-picker:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem 0.625rem;
+        max-width: 100%;
+        margin-top: 0.5rem;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-weight: 550;
+      }
+
+      .language-picker select {
+        max-width: 100%;
+        min-height: 44px;
+        padding: 0.375rem 0.5rem;
+        border: 1px solid var(--frame-edge);
+        border-radius: 0.5rem;
+        color: var(--ink);
+        background: var(--surface);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .sheet {
+        min-width: 0;
+        border: 1px solid var(--rule);
+        border-radius: 1rem;
+        background: var(--surface);
+        padding: var(--gap);
+      }
+
+      .sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-bottom: 1.125rem;
+      }
+
+      h2 {
+        font-size: 1.25rem;
+        font-weight: 650;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+      }
+
+      #check-status {
+        margin-top: 0.25rem;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.4;
+      }
+
+      #check-status:empty { display: none; }
+
+      button {
+        min-height: 44px;
+        flex-shrink: 0;
+        padding: 0.625rem 0.875rem;
+        border: 0;
+        border-radius: 0.5rem;
+        color: var(--surface);
+        background: var(--ink);
+        font: 600 0.875rem/1.2 system-ui, sans-serif;
+        cursor: pointer;
+      }
+
+      button:hover { background: var(--button-hover); }
+      button[aria-disabled="true"] { opacity: 0.65; cursor: wait; }
+      .refresh { margin-right: 0.25em; font-size: 1.125em; }
+
+      :is(a, button, select):focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .mirrors {
+        padding: 0;
+        border-block: 1px solid var(--rule);
+        list-style: none;
+      }
+
+      .mirror-row + .mirror-row { border-top: 1px solid var(--rule); }
+
+      .domain {
+        display: grid;
+        grid-template-areas: "hostname measurement arrow";
+        grid-template-columns: minmax(0, 1fr) minmax(10.5rem, auto) 2rem;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 4.125rem;
+        padding: 0.75rem 0.625rem;
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .domain:hover { background: var(--link-hover); }
+      .domain:hover .hostname { color: var(--accent-ink); }
+      .hostname {
+        grid-area: hostname;
+        font-size: clamp(1rem, 1.6vw, 1.1875rem);
+        font-weight: 650;
+        letter-spacing: -0.025em;
+        overflow-wrap: anywhere;
+      }
+
+      .measurement {
+        grid-area: measurement;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        min-width: 0;
+        font-size: 0.8125rem;
+      }
+
+      .result {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        border-radius: 1em;
+        padding: 0.25rem 0.5rem;
+        color: var(--muted);
+        background: var(--neutral-tint);
+        font-weight: 550;
+      }
+
+      .result::before {
+        width: 0.375rem;
+        height: 0.375rem;
+        flex: none;
+        border-radius: 50%;
+        background: currentColor;
+        content: "";
+      }
+
+      .result[data-state="checking"]::before {
+        border: 1px solid currentColor;
+        background: transparent;
+      }
+
+      .result[data-state="responded"] { color: var(--success); background: var(--success-tint); }
+      .result:is([data-state="unverified"], [data-state="timedOut"], [data-state="httpError"]) {
+        color: var(--failure);
+        background: var(--failure-tint);
+      }
+
+      .elapsed {
+        color: var(--muted);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .elapsed:empty { display: none; }
+
+      .arrow {
+        grid-area: arrow;
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        place-items: center;
+        border: 1px solid var(--frame-edge);
+        border-radius: 50%;
+        color: var(--accent-ink);
+        font-size: 1rem;
+      }
+
+      .domain:hover .arrow { background: var(--accent-tint); }
+
+      .noscript-note {
+        margin-top: 0.875rem;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+      }
+
+      @media (min-width: 50.0625rem) {
+        main {
+          display: grid;
+          min-height: 100svh;
+          align-content: center;
+          padding-block: 2rem;
+        }
+
+        .intro { align-content: center; }
+      }
+
+      @media (max-width: 50rem) {
+        .frame { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+        .intro { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 1.125rem; }
+        .intro p { max-width: 38ch; }
+        .mascot { grid-area: 1 / 2 / span 2; width: 4.5rem; margin: 0; }
+        .language-picker { grid-column: 1 / -1; }
+      }
+
+      @media (max-width: 34rem) {
+        main { padding: 1rem 0.625rem; }
+        .frame { border-radius: 1.125rem; }
+        .intro { padding: 0.75rem 0.75rem 0.25rem; }
+        h1 { font-size: 1.625rem; }
+        .intro p { font-size: 0.875rem; }
+        .sheet { padding: 0.875rem; }
+        h2 { font-size: 1rem; }
+        .sheet-header { padding-bottom: 0.75rem; }
+        button { padding-inline: 0.625rem; }
+        .domain {
+          grid-template-areas: "hostname arrow" "measurement arrow";
+          grid-template-columns: minmax(0, 1fr) 2rem;
+          gap: 0.375rem 0.625rem;
+          padding: 0.75rem 0.25rem;
+        }
+        .measurement { justify-content: flex-start; gap: 0.75rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="frame">
+        <header class="intro">
+          <img class="mascot" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAAAXNSR0IB2cksfwAAAAlwSFlzAAAuIwAALiMBeKU/dgAAHztJREFUeJzt3T2OJNl6HuCOJjfR6CW0IWso0dICRAI06UvOSMYApCSQkkCHuJBB6QJjzRa0gLsBOQJ0BzJkzBIGs4sOqboqs+L/PzPOF9/zYDBdVZkZeeLvxBvnnIj40w8AQDp/enYBAIDnEwAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgAAICEBAAASEgBY7fOnL/XZZQDafv3tl+rsMhCLAAAACQkAAJCQAAAACQkAAJCQAAAACQkAAJCQAAAACQkAAJCQAAAACQkAAJCQAAAACQkAAJCQAAAACQkAAJCQAHAxHtULOT1j3/fI4WsRAAAgIQGAzX7+4fuziwDpfffjT2cXgaAEAABISAAAgIQEAABISAAAgIQEAABISAAAgIQEAABISAAAgIQEAABISAAAgIQEAABISAAAgIQEgEJ4jC9QuqPqKY8VLoMAAAAJCQAAkJAAcFE///D92UUAnuAZ+/p3P/708O/g+QQAAEhIAACAhAQANtEkCOXQ5ccWAgAAJCQAAEBCAgAAJCQAAEBCAgAAJCQAAEBCAgAAJCQAAEBCAgAAJCQAAEBCAsBOnz99qc8uA0AkR9Wbv/72S3XEdLISAC7KvfohD/s7WwgAAJCQAAAACQkAAJCQAAAACQkAbGYELpzPlUhsJQAAQEICQGH2nlU7GwAeRf10LQIAACQkAABAQgIAACQkAABAQgIAACQkAABAQgIAACQkAABAQgIAACQkAFyM+/NDLvZ5thIAACChlAHA/agB4juyLs/YkpIyAABAdgIAi2g1gTgyns2yngAAAAkJAACQkAAAAAkJAACQkAAAAAkJAACQkAAAAAkJAACQkABwADfdAJh3ZF3p5mT7CQAAkJAAAAAJCQAAkJAAAAAJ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" width="96" height="96" alt="">
+          <h1 data-text="title">Rili mirrors</h1>
+          <p data-text="intro">See which domains respond from your browser, then open a mirror.</p>
+          <div id="language-picker" class="language-picker" hidden>
+            <label for="language" data-text="language">Language</label>
+            <select id="language">
+              <option value="" data-text="automatic">Browser default</option>
+              <option value="en" lang="en">English</option>
+              <option value="zh" lang="zh-Hans">简体中文</option>
+              <option value="ja" lang="ja">日本語</option>
+              <option value="ko" lang="ko">한국어</option>
+            </select>
+          </div>
+        </header>
+
+        <section class="sheet" aria-labelledby="check-title">
+          <header class="sheet-header">
+            <div>
+              <h2 id="check-title" data-text="checkTitle">Connection check</h2>
+              <p id="check-status" role="status"></p>
+            </div>
+            <button id="recheck" type="button" hidden>
+              <span class="refresh" aria-hidden="true">⟳</span> <span data-text="recheck">Check again</span>
+            </button>
+          </header>
+
+          <ul class="mirrors" role="list">
+            <!-- To add a mirror, copy a list item and update its link and hostname. -->
+            <li class="mirror-row">
+              <a class="domain" href="https://rilichat.com/">
+                <span class="hostname">rilichat.com</span>
+                <span class="measurement">
+                  <span class="result">Not checked</span>
+                  <span class="elapsed"></span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li class="mirror-row">
+              <a class="domain" href="https://riliaichat.com/">
+                <span class="hostname">riliaichat.com</span>
+                <span class="measurement">
+                  <span class="result">Not checked</span>
+                  <span class="elapsed"></span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li class="mirror-row">
+              <a class="domain" href="https://woahchat.com/">
+                <span class="hostname">woahchat.com</span>
+                <span class="measurement">
+                  <span class="result">Not checked</span>
+                  <span class="elapsed"></span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li class="mirror-row">
+              <a class="domain" href="https://tell-me-ai.com/">
+                <span class="hostname">tell-me-ai.com</span>
+                <span class="measurement">
+                  <span class="result">Not checked</span>
+                  <span class="elapsed"></span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          </ul>
+
+          <noscript><p class="noscript-note">Enable JavaScript to run checks. The mirror links still work.</p></noscript>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const translations = {
+        en: {
+          title: "Rili mirrors",
+          intro: "See which domains respond from your browser, then open a mirror.",
+          language: "Language",
+          automatic: "Browser default",
+          checkTitle: "Connection check",
+          recheck: "Check again",
+          notChecked: "Not checked",
+          checking: "Checking…",
+          responded: "Responded",
+          timedOut: "Timed out",
+          unverified: "Couldn’t verify",
+          checkingMirrors: "Checking mirrors…",
+          checkedAt: (time) => `Checked at ${time}`,
+        },
+        zh: {
+          title: "Rili 镜像站",
+          intro: "查看哪些镜像站能从当前浏览器访问，然后点击域名打开。",
+          language: "语言",
+          automatic: "跟随浏览器",
+          checkTitle: "连接检测",
+          recheck: "重新检测",
+          notChecked: "未检测",
+          checking: "检测中…",
+          responded: "已响应",
+          timedOut: "请求超时",
+          unverified: "无法确认",
+          checkingMirrors: "正在检测镜像站…",
+          checkedAt: (time) => `检测时间：${time}`,
+        },
+        ja: {
+          title: "Rili ミラーサイト",
+          intro: "お使いのブラウザーから応答があるミラーサイトを確認して、開くことができます。",
+          language: "言語",
+          automatic: "ブラウザーの設定",
+          checkTitle: "接続チェック",
+          recheck: "再チェック",
+          notChecked: "未確認",
+          checking: "確認中…",
+          responded: "応答あり",
+          timedOut: "タイムアウト",
+          unverified: "確認できません",
+          checkingMirrors: "ミラーサイトを確認中…",
+          checkedAt: (time) => `確認時刻：${time}`,
+        },
+        ko: {
+          title: "Rili 미러 사이트",
+          intro: "현재 브라우저에서 응답하는 미러를 확인하고 열어 보세요.",
+          language: "언어",
+          automatic: "브라우저 설정 따르기",
+          checkTitle: "연결 확인",
+          recheck: "다시 확인",
+          notChecked: "미확인",
+          checking: "확인 중…",
+          responded: "응답 있음",
+          timedOut: "시간 초과",
+          unverified: "확인할 수 없음",
+          checkingMirrors: "미러 연결 확인 중…",
+          checkedAt: (time) => `확인 시각: ${time}`,
+        },
+      };
+
+      const languagePicker = document.querySelector("#language-picker");
+      const languageSelect = document.querySelector("#language");
+      const recheck = document.querySelector("#recheck");
+      const checkStatus = document.querySelector("#check-status");
+      const localizedElements = document.querySelectorAll("[data-text]");
+      const healthPath = "/health";
+      const timeoutMs = 5000;
+      const storageKey = "rili-mirror-language";
+      const mirrors = [...document.querySelectorAll(".mirror-row")].map((row) => ({
+        url: new URL(healthPath, row.querySelector(".domain").href),
+        result: row.querySelector(".result"),
+        elapsed: row.querySelector(".elapsed"),
+        state: "notChecked",
+        milliseconds: null,
+        httpStatus: null,
+      }));
+      let copy;
+      let timeFormat;
+      let durationFormat;
+      let lastCheckedAt;
+
+      function browserLanguage() {
+        const preferences = [...(navigator.languages || []), navigator.language];
+        return preferences
+          .map((tag) => tag?.toLowerCase().split("-")[0])
+          .find((language) => Object.hasOwn(translations, language)) || "en";
+      }
+
+      function savedLanguage() {
+        try {
+          const language = localStorage.getItem(storageKey);
+          return Object.hasOwn(translations, language) ? language : "";
+        } catch {
+          return "";
+        }
+      }
+
+      function renderMirror(mirror) {
+        mirror.result.dataset.state = mirror.state;
+        mirror.result.textContent = mirror.state === "httpError" ? `HTTP ${mirror.httpStatus}` : copy[mirror.state];
+        mirror.elapsed.textContent = mirror.milliseconds === null ? "" : durationFormat.format(mirror.milliseconds);
+      }
+
+      function renderCheckStatus() {
+        if (recheck.getAttribute("aria-disabled") === "true") {
+          checkStatus.textContent = copy.checkingMirrors;
+        } else if (lastCheckedAt) {
+          checkStatus.textContent = copy.checkedAt(timeFormat.format(lastCheckedAt));
+        }
+      }
+
+      function renderLanguage(preference) {
+        const language = preference || browserLanguage();
+        document.documentElement.lang = language === "zh" ? "zh-Hans" : language;
+        languageSelect.value = preference;
+        copy = translations[language];
+        timeFormat = new Intl.DateTimeFormat(language, { timeStyle: "medium" });
+        durationFormat = new Intl.NumberFormat(language, { style: "unit", unit: "millisecond", unitDisplay: "short" });
+
+        document.title = copy.title;
+        for (const element of localizedElements) {
+          element.textContent = copy[element.dataset.text];
+        }
+        mirrors.forEach(renderMirror);
+        renderCheckStatus();
+      }
+
+      async function checkMirror(mirror) {
+        const controller = new AbortController();
+        const start = performance.now();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+        mirror.state = "checking";
+        mirror.milliseconds = null;
+        renderMirror(mirror);
+
+        try {
+          const response = await fetch(mirror.url, {
+            mode: "no-cors",
+            credentials: "omit",
+            cache: "no-store",
+            signal: controller.signal,
+          });
+
+          // Opaque responses show reachability. Their status and body are unavailable.
+          const responded = response.type === "opaque" || response.ok;
+          mirror.state = responded ? "responded" : "httpError";
+          mirror.httpStatus = response.status;
+          mirror.milliseconds = Math.round(performance.now() - start);
+        } catch {
+          mirror.state = controller.signal.aborted ? "timedOut" : "unverified";
+        } finally {
+          clearTimeout(timeout);
+          renderMirror(mirror);
+        }
+      }
+
+      async function checkMirrors() {
+        if (recheck.getAttribute("aria-disabled") === "true") return;
+        recheck.setAttribute("aria-disabled", "true");
+        renderCheckStatus();
+
+        try {
+          await Promise.all(mirrors.map(checkMirror));
+          lastCheckedAt = new Date();
+        } finally {
+          recheck.removeAttribute("aria-disabled");
+          renderCheckStatus();
+        }
+      }
+
+      languageSelect.addEventListener("change", () => {
+        const preference = languageSelect.value;
+        renderLanguage(preference);
+        try {
+          if (preference) localStorage.setItem(storageKey, preference);
+          else localStorage.removeItem(storageKey);
+        } catch {
+          // The selection still applies for this visit when storage is unavailable.
+        }
+      });
+
+      window.addEventListener("languagechange", () => {
+        if (languageSelect.value === "") renderLanguage("");
+      });
+
+      renderLanguage(savedLanguage());
+      languagePicker.hidden = false;
+      recheck.hidden = false;
+      recheck.addEventListener("click", checkMirrors);
+      checkMirrors();
+    </script>
+  </body>
+</html>
